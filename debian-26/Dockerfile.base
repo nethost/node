@@ -1,0 +1,24 @@
+ARG NODE_VERSION=26.14.0
+FROM node:${NODE_VERSION}-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS upstream
+
+FROM upstream AS runtime-libraries
+# Debian 13 base supplies glibc and CA certificates; add Node's remaining shared libraries.
+RUN set -eux; \
+    mkdir -p /runtime; \
+    for soname in libatomic.so.1 libstdc++.so.6 libgcc_s.so.1; do \
+        library_path="$(ldconfig -p | awk -v soname="$soname" '$1 == soname { print $NF; exit }')"; \
+        test -n "$library_path"; \
+        library_directory="$(basename "$(dirname "$library_path")")"; \
+        install -D -m 0755 "$library_path" "/runtime/usr/lib/$library_directory/$(basename "$library_path")"; \
+    done
+
+FROM nethost/debian:13-base@sha256:acaaabe145cc668d2224fc18a477b9fad4998e752d9870f5cf08c428ebeaf480 AS runtime
+ARG NODE_VERSION
+ENV NODE_VERSION=${NODE_VERSION}
+
+COPY --from=upstream /usr/local/bin/node /usr/local/bin/node
+COPY --from=runtime-libraries /runtime/ /
+
+WORKDIR /home/node/app
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/node"]
+RUN ["/usr/local/bin/node", "-e", "if (process.version !== 'v' + process.env.NODE_VERSION) process.exit(1)"]

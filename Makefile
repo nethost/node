@@ -1,6 +1,6 @@
 # Makefile for syncing, signing, and attesting all distroless nodejs nonroot images
 
-# Distroless mirror tags for Node 16~24; Debian slim tags use separate Docker Bake files.
+# Distroless mirror tags for Node 16~24; Node 26 slim/base tags use Docker Bake.
 VERSIONS = 24:debian12 22:debian12 20:debian12 18:debian11 16:debian11
 
 SRC_PREFIX = gcr.io/distroless/nodejs
