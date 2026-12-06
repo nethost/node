@@ -2,65 +2,46 @@
 
 ## Overview
 
-**nethost/node** is a minimal, production-ready container base image for Node.js applications, built from and fully compatible with [Google’s distroless nodejs-debian12 images](https://github.com/GoogleContainerTools/distroless).  
-This image includes only the essential runtime environment for Node.js (without shell, package managers, or debugging tools) and is perfect for secure, lightweight, and modern cloud-native deployments.
+**nethost/node** publishes distroless Node.js runtime mirrors and Debian-based Node.js images. The `debian-26` build packages the official Node.js v26.14.0 binaries on `nethost/debian:13-slim` as `nethost/node:26-slim` for Linux amd64 and arm64.
 
 ---
 
-## Features
+## Image families
 
-- **Ultra lightweight**: Images are only a few MB, enabling fast pulls and container startup.
-- **Maximum security**: No shell, no package manager, no debugging tools – reduces vulnerabilities and attack surface.
-- **LTS versions**: Built for Node.js 24, 22, and 20, covering current and recent LTS releases.
-- **Cloud-native ready**: Ideal for Kubernetes, serverless, CI/CD pipelines, and production workloads.
+- **Distroless runtime tags**: The root `Makefile` mirrors the configured `gcr.io/distroless/nodejsXX-debianYY` images. These tags omit a shell, package managers, and debugging tools.
+- **Debian slim tag**: `nethost/node:26-slim` uses Node.js v26.14.0 with the shell and development toolchain from `nethost/debian:13-slim`. It includes npm.
 
 ---
 
-## Supported Tags
+## Use Node 26 slim
 
-- `nethost/node:24`
-- `nethost/node:22`
-- `nethost/node:20`
-
-All tags correspond directly to the matching [distroless nodejsXX-debian12 images](https://github.com/GoogleContainerTools/distroless).
-
----
-
-## Usage Example
-
-Assuming your Node.js project is built and you want to run `app.js`:
+Use the image to install dependencies and compile an application:
 
 ```Dockerfile
-# Stage 1: Build your app (if needed)
-FROM nethost/node:24-builder AS builder
+# Build the application
+FROM nethost/node:26-slim AS builder
 WORKDIR /app
 COPY . .
 RUN npm install && npm run build
-
-# Stage 2: Minimal runtime
-FROM nethost/node:24
-WORKDIR /app
-COPY --from=builder /app /app
-CMD ["app.js"]
 ```
 
-- All application logs should go to stdout/stderr for best container practice.
+The root `Makefile` continues to manage the configured distroless runtime tags.
 
 ---
 
-## Notes
+## Build and publish
 
-- These images **do not** include a shell (`sh`/`bash`), package managers (`npm`/`yarn`), or debugging tools.
-- All dependencies (including `node_modules` and config files) should be installed during the build phase and copied in.
-- For troubleshooting, use a debug sidecar container or ephemeral containers provided by your orchestrator.
+Run `debian-26/build.sh --print` to inspect the Buildx targets. Run `debian-26/build.sh` to build, and add `--push` only when you intend to publish to the configured registries.
+
+For a Node.js patch update, change the version and upstream image digest in `debian-26/Dockerfile` together with the version in `debian-26/docker-bake.hcl`. The Dockerfile checks the installed Node.js version during the build.
 
 ---
 
-## Recommended Use Cases
+## Distroless runtime notes
 
-- Production deployment of Node.js microservices
-- Environments with strict security or supply chain requirements
-- Any workflow demanding minimal image size and fast startup
+- These images do not include a shell (`sh`/`bash`), npm, or debugging tools.
+- Install dependencies during the build phase, then copy `node_modules` and configuration files into the runtime image.
+- Send application logs to stdout/stderr. For troubleshooting, use a debug sidecar or an ephemeral container provided by your orchestrator.
 
 ---
 
